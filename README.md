@@ -39,31 +39,61 @@ Thêm 3 server trong sơ đồ, chạy trên máy giám sát:
 | 192.168.1.5 | Từng server | 9100 (Node Exporter) |
 | 192.168.1.5 | Từng server | 22 (SSH, chỉ khi dùng `--ssh`) |
 
-## Cài Node Exporter thủ công
+## Cài trực tiếp trong console của server
 
-Nếu không SSH được từ máy giám sát, chạy trong console của máy cần giám sát:
+Dùng cách này khi không SSH được từ máy giám sát. Chạy **từng lệnh một**, nhấn Enter sau mỗi lệnh. Nếu không đăng nhập bằng root, thêm `sudo` trước `bash`.
+
+**Bước 1.** Trên server cần giám sát, tải script (không hiện gì là thành công):
 
 ```bash
 curl -fsSLO https://raw.githubusercontent.com/fixnhanh-linux/Monitor-Node-Exporter/main/scripts/install-node-exporter.sh
-sudo bash install-node-exporter.sh --allow-from 192.168.1.5
 ```
 
-Script sẽ hỏi version: nhấn Enter để cài bản mới nhất, hoặc nhập số, ví dụ `1.13.1`. Muốn chạy không cần hỏi:
+**Bước 2.** Cài đặt. Thay `IP_MAY_GIAM_SAT` bằng IP thật của máy chạy Grafana và Prometheus:
 
 ```bash
-sudo bash install-node-exporter.sh --version latest --allow-from 192.168.1.5
-sudo bash install-node-exporter.sh --version 1.13.1 --allow-from 192.168.1.5
+bash install-node-exporter.sh --allow-from IP_MAY_GIAM_SAT
 ```
 
-`node.sh add ... --ssh` cũng nhận `--version`, mặc định là bản mới nhất.
+Khi script hỏi version, nhấn Enter để cài bản mới nhất, hoặc nhập số, ví dụ `1.13.1`. Cài xong sẽ hiện `node_exporter ... is running on port 9100.`
 
-Sau đó, trên máy giám sát:
+**Bước 3.** Xem IP của server này:
 
 ```bash
-./scripts/node.sh add web-01 192.168.1.10
+hostname -I
 ```
 
-Script hỗ trợ Linux có systemd (amd64, arm64, armv7, armv6), có kiểm tra checksum của bản tải về. Chạy lại để nâng cấp hoặc đổi port; thêm `--uninstall` để gỡ.
+**Bước 4.** Trên máy giám sát, trong thư mục repo, thêm server. Thay tên và IP bằng của bạn:
+
+```bash
+./scripts/node.sh add TEN_SERVER IP_SERVER
+```
+
+### Lỗi thường gặp
+
+| Thông báo | Nguyên nhân và cách sửa |
+|---|---|
+| `curl: option --allow-from: is unknown` | Bước 1 và 2 bị dán dính thành một dòng. Chạy lại từng lệnh riêng. |
+| `--allow-from must be an IPv4 address or CIDR` | Chưa thay `IP_MAY_GIAM_SAT` bằng IP thật. |
+| `run as root, for example with sudo` | Thêm `sudo` trước `bash`. |
+| `no active ufw or firewalld` | Đã cài xong, nhưng server không bật firewall. Hãy giới hạn port 9100 ở firewall của nhà cung cấp. |
+| `/metrics does not answer from here` | Máy giám sát chưa vào được port 9100. Kiểm tra firewall và IP đã điền ở bước 2. |
+
+### Chọn version, nâng cấp, gỡ
+
+Chọn version mà không cần hỏi (`latest` là bản mới nhất):
+
+```bash
+bash install-node-exporter.sh --version 1.13.1 --allow-from IP_MAY_GIAM_SAT
+```
+
+Chạy lại lệnh cài để nâng cấp hoặc đổi port. Gỡ Node Exporter:
+
+```bash
+bash install-node-exporter.sh --uninstall
+```
+
+`node.sh add ... --ssh` cũng nhận `--version`, mặc định là bản mới nhất. Script hỗ trợ Linux có systemd (amd64, arm64, armv7, armv6) và kiểm tra checksum của bản tải về.
 
 ## `--allow-from` là gì?
 
