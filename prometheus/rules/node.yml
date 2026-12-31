@@ -1,0 +1,33 @@
+groups:
+  - name: node
+    rules:
+      - alert: NodeDown
+        expr: up{job="node"} == 0
+        for: 2m
+        labels: { severity: critical }
+        annotations:
+          summary: "{{ $labels.node }} is not responding ({{ $labels.instance }})"
+
+      - alert: NodeHighCpu
+        expr: 100 * (1 - avg by (node, group, instance) (rate(node_cpu_seconds_total{job="node",mode="idle"}[5m]))) > 90
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.node }} CPU is at {{ $value | humanize }}%"
+
+      - alert: NodeHighMemory
+        expr: 100 * (1 - node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"}) > 90
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.node }} memory is at {{ $value | humanize }}%"
+
+      - alert: NodeDiskAlmostFull
+        expr: |
+          100 * (1 - node_filesystem_avail_bytes{job="node",fstype!~"tmpfs|ramfs|overlay|squashfs|iso9660|rootfs"}
+                     / node_filesystem_size_bytes{job="node",fstype!~"tmpfs|ramfs|overlay|squashfs|iso9660|rootfs"}) > 85
+          and node_filesystem_readonly{job="node"} == 0
+        for: 10m
+        labels: { severity: warning }
+        annotations:
+          summary: "{{ $labels.node }} {{ $labels.mountpoint }} is {{ $value | humanize }}% full"

@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  # Each subfolder of dashboards/ becomes a Grafana folder of the same name.
+  - name: files
+    type: file
+    updateIntervalSeconds: 15
+    options:
+      path: /var/lib/dashboards
+      foldersFromFilesStructure: true

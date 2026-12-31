@@ -1,0 +1,4 @@
+.env
+# Your own machines; see prometheus/targets/example.yml.sample
+prometheus/targets/*.yml
+prometheus/targets/*.yml.removed

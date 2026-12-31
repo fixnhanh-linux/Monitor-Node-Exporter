@@ -1,0 +1,78 @@
+# Monitor Node Exporter
+
+Giám sát nhanh các máy chủ Linux bằng Node Exporter, Prometheus và Grafana, có sẵn dashboard.
+
+## Bắt đầu nhanh
+
+Cần Docker (kèm plugin compose) trên máy giám sát. Trên Windows, chạy các script bằng Git Bash.
+
+```bash
+# 1. Chạy Prometheus + Grafana. Lần đầu script tự tạo .env với mật khẩu ngẫu nhiên.
+./scripts/up.sh
+
+# 2. Thêm máy cần giám sát, đồng thời cài Node Exporter lên máy đó qua SSH.
+#    --allow-from là IP của máy giám sát.
+./scripts/node.sh add web-01 192.168.1.10 --ssh root --allow-from 192.168.1.5
+```
+
+Mở `http://localhost:3000`, đăng nhập bằng tài khoản trong `.env`. Máy mới hiện lên sau khoảng 30 giây.
+
+Nếu port 3000 hoặc 9090 đã có ứng dụng khác dùng, đổi `GRAFANA_PORT` / `PROMETHEUS_PORT` trong `.env` rồi chạy lại `up.sh`.
+
+## Cài Node Exporter thủ công
+
+Nếu không SSH được từ máy giám sát, chép script sang máy cần giám sát rồi chạy:
+
+```bash
+sudo bash install-node-exporter.sh --allow-from 192.168.1.5
+```
+
+Sau đó, trên máy giám sát:
+
+```bash
+./scripts/node.sh add web-01 192.168.1.10
+```
+
+Script hỗ trợ Linux có systemd (amd64, arm64, armv7, armv6), có kiểm tra checksum của bản tải về. Chạy lại để nâng cấp hoặc đổi port; thêm `--uninstall` để gỡ.
+
+## Quản lý máy
+
+```bash
+./scripts/node.sh list
+./scripts/node.sh add db-01 10.0.0.7 --port 9200 --group production
+./scripts/node.sh remove db-01
+```
+
+`remove` chỉ ngừng giám sát: file được đổi tên thành `.yml.removed`, Node Exporter trên máy đó vẫn chạy.
+
+Muốn giám sát chính máy đang chạy Docker (Linux), cài Node Exporter lên nó rồi thêm với địa chỉ `host.docker.internal`. Lệnh `add` có thể cảnh báo không kết nối được vì tên này chỉ dùng được từ trong container.
+
+## Dashboard
+
+Mỗi thư mục con trong `dashboards/` thành một thư mục trong Grafana. Chép file `.json` vào là Grafana tự nạp.
+
+| File | Nội dung |
+|---|---|
+| `dashboards/node-exporter/overview.json` | Mọi máy: trạng thái, CPU, RAM, ổ đĩa, tải, mạng |
+| `dashboards/node-exporter/detail.json` | Chi tiết một máy |
+
+Tải thêm từ grafana.com theo ID, ví dụ Node Exporter Full:
+
+```bash
+./scripts/add-dashboard.sh 1860
+```
+
+Dashboard nạp từ file không lưu trực tiếp trên giao diện được: hãy xuất JSON rồi ghi đè file trong thư mục.
+
+## Cảnh báo
+
+`prometheus/rules/node.yml` có sẵn 4 luật: máy mất kết nối, CPU trên 90%, RAM trên 90%, ổ đĩa trên 85%. Cảnh báo hiện trên dashboard và trong Prometheus; repo chưa gửi thông báo ra Telegram hay email.
+
+Sau khi sửa luật: `docker compose restart prometheus`.
+
+## Bảo mật
+
+- Node Exporter không có đăng nhập. Luôn giới hạn port 9100 cho riêng IP máy giám sát, bằng `--allow-from` (ufw, firewalld) hoặc firewall của nhà cung cấp.
+- Prometheus chỉ nghe trên `127.0.0.1`.
+- Grafana nghe trên mọi địa chỉ bằng HTTP. Nếu máy có IP công khai, đặt `GRAFANA_BIND=127.0.0.1` và dùng reverse proxy có HTTPS.
+- `.env` và danh sách máy không được đưa vào git.
