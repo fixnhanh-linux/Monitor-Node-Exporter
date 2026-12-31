@@ -41,11 +41,21 @@ Thêm 3 server trong sơ đồ, chạy trên máy giám sát:
 
 ## Cài Node Exporter thủ công
 
-Nếu không SSH được từ máy giám sát, chép script sang máy cần giám sát rồi chạy:
+Nếu không SSH được từ máy giám sát, chạy trong console của máy cần giám sát:
 
 ```bash
+curl -fsSLO https://raw.githubusercontent.com/fixnhanh-linux/Monitor-Node-Exporter/main/scripts/install-node-exporter.sh
 sudo bash install-node-exporter.sh --allow-from 192.168.1.5
 ```
+
+Script sẽ hỏi version: nhấn Enter để cài bản mới nhất, hoặc nhập số, ví dụ `1.13.1`. Muốn chạy không cần hỏi:
+
+```bash
+sudo bash install-node-exporter.sh --version latest --allow-from 192.168.1.5
+sudo bash install-node-exporter.sh --version 1.13.1 --allow-from 192.168.1.5
+```
+
+`node.sh add ... --ssh` cũng nhận `--version`, mặc định là bản mới nhất.
 
 Sau đó, trên máy giám sát:
 

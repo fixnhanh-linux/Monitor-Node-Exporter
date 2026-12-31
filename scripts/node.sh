@@ -7,11 +7,12 @@ targets=$root/prometheus/targets
 usage() {
   cat <<'EOF'
 Usage:
-  node.sh add <name> <ip|host> [--port 9100] [--group default] [--ssh user[@host]] [--ssh-port 22] [--allow-from ip]
+  node.sh add <name> <ip|host> [--port 9100] [--group default] [--ssh user[@host]] [--ssh-port 22] [--version latest] [--allow-from ip]
   node.sh remove <name>
   node.sh list
 
   --ssh         also install node_exporter on the machine over SSH (needs root or sudo there)
+  --version     with --ssh: node_exporter version to install, for example 1.13.1 (default latest)
   --allow-from  with --ssh: open the port in the machine's firewall for this IP only
 
 Examples:
@@ -24,7 +25,7 @@ check_name() { [[ $1 =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "name '$1' may on
 
 add() {
   [[ $# -ge 2 ]] || { usage >&2; exit 1; }
-  local name=$1 host=$2 port=9100 group=default ssh_to="" ssh_port=22 allow=""
+  local name=$1 host=$2 port=9100 group=default ssh_to="" ssh_port=22 version="" allow=""
   shift 2
   while [[ $# -gt 0 ]]; do
     [[ $# -ge 2 ]] || die "$1 needs a value"
@@ -33,6 +34,7 @@ add() {
       --group) group=$2 ;;
       --ssh) ssh_to=$2 ;;
       --ssh-port) ssh_port=$2 ;;
+      --version) version=${2#v} ;;
       --allow-from) allow=$2 ;;
       *) die "unknown option $1" ;;
     esac
@@ -43,11 +45,13 @@ add() {
   [[ $port =~ ^[0-9]+$ ]] || die "port must be a number"
   [[ $group =~ ^[A-Za-z0-9._-]+$ ]] || die "group '$group' may only contain letters, digits, dot, dash and underscore"
   [[ -z $allow || $allow =~ ^[0-9./]+$ ]] || die "--allow-from must be an IPv4 address or CIDR"
+  [[ -z $version || $version == latest || $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "--version must be latest or look like 1.13.1"
+  [[ -z $version || -n $ssh_to ]] || die "--version only works together with --ssh"
   [[ -z $allow || -n $ssh_to ]] || die "--allow-from only works together with --ssh"
 
   if [[ -n $ssh_to ]]; then
     [[ $ssh_to == *@* ]] || ssh_to=$ssh_to@$host
-    local args="--port $port" remote
+    local args="--port $port --version ${version:-latest}" remote
     [[ -z $allow ]] || args+=" --allow-from $allow"
     echo "Installing node_exporter on $ssh_to ..."
     # Copy first, then run with a terminal, so sudo is able to ask for a password.

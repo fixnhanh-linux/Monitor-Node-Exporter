@@ -3,7 +3,7 @@
 # Running it again upgrades or reconfigures the existing install.
 set -euo pipefail
 
-version=1.13.1
+version=""
 port=9100
 allow=""
 uninstall=0
@@ -11,7 +11,8 @@ uninstall=0
 usage() {
   cat <<'EOF'
 Usage: sudo bash install-node-exporter.sh [options]
-  --version X.Y.Z     node_exporter version (default 1.13.1)
+  --version X.Y.Z     node_exporter version, or "latest". Without this option the script
+                      asks; when there is no terminal to ask on, it installs the latest
   --port N            port to listen on (default 9100)
   --allow-from IP     open the port in ufw/firewalld for this IP or CIDR only
   --uninstall         remove node_exporter (firewall rules are kept)
@@ -34,7 +35,8 @@ while [[ $# -gt 0 ]]; do
   shift 2
 done
 
-[[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "version must look like 1.13.1"
+check_version() { [[ $version == latest || $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "version must be \"latest\" or look like 1.13.1"; }
+[[ -z $version ]] || check_version
 [[ $port =~ ^[0-9]+$ ]] || die "port must be a number"
 [[ -z $allow || $allow =~ ^[0-9./]+$ ]] || die "--allow-from must be an IPv4 address or CIDR"
 [[ $(uname -s) == Linux ]] || die "this script supports Linux only"
@@ -66,13 +68,27 @@ else
   die "curl or wget is required"
 fi
 
+if [[ -z $version && -t 0 ]]; then
+  read -rp "node_exporter version to install (Enter = latest): " version
+  version=${version#v}
+fi
+version=${version:-latest}
+check_version
+
 tmp=$(mktemp -d)
 trap 'rm -rf "${tmp:?}"' EXIT
+releases=https://github.com/prometheus/node_exporter/releases
+if [[ $version == latest ]]; then
+  # The checksum list of the latest release names the version in every file name.
+  fetch "$releases/latest/download/sha256sums.txt" "$tmp/latest.txt" || die "could not look up the latest version"
+  version=$(sed -n 's/.* node_exporter-\([0-9.]*\)\.linux-amd64\.tar\.gz$/\1/p' "$tmp/latest.txt")
+  [[ -n $version ]] || die "could not look up the latest version"
+fi
 name=node_exporter-$version.linux-$arch
-url=https://github.com/prometheus/node_exporter/releases/download/v$version
+url=$releases/download/v$version
 
 echo "Downloading node_exporter $version ($arch) ..."
-fetch "$url/$name.tar.gz" "$tmp/$name.tar.gz"
+fetch "$url/$name.tar.gz" "$tmp/$name.tar.gz" || die "could not download version $version. Does it exist? See $releases"
 fetch "$url/sha256sums.txt" "$tmp/sha256sums.txt"
 (cd "$tmp" && grep " $name.tar.gz\$" sha256sums.txt | sha256sum -c --quiet -) || die "checksum mismatch, nothing was installed"
 tar -xzf "$tmp/$name.tar.gz" -C "$tmp"
