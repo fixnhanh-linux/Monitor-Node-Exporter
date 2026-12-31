@@ -1,4 +1,6 @@
 .env
+# Written by scripts/attach-prometheus.sh
+.targets-dir
 # Your own machines; see prometheus/targets/example.yml.sample
 prometheus/targets/*.yml
 prometheus/targets/*.yml.removed

@@ -3,6 +3,8 @@
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 targets=$root/prometheus/targets
+# Written by attach-prometheus.sh when an existing Prometheus is used instead of Docker.
+if [[ -f $root/.targets-dir ]]; then targets=$(< "$root/.targets-dir"); fi
 
 usage() {
   cat <<'EOF'
@@ -65,13 +67,14 @@ add() {
   fi
 
   mkdir -p "$targets"
+  [[ -w $targets ]] || die "cannot write to $targets, run this with sudo"
   cat > "$targets/$name.yml" <<EOF
 - targets: ["$host:$port"]
   labels:
     node: "$name"
     group: "$group"
 EOF
-  echo "Added $name ($host:$port, group $group). It shows up in Grafana within about 30 seconds."
+  echo "Added $name ($host:$port, group $group). Prometheus picks it up within about 30 seconds."
 
   if ! curl -fsS -m 5 -o /dev/null "http://$host:$port/metrics" 2>/dev/null; then
     echo "Warning: http://$host:$port/metrics does not answer from here. Check that node_exporter runs and the firewall allows this machine." >&2
@@ -85,7 +88,7 @@ remove() {
   [[ -f $file ]] || die "no node named '$1'"
   # Prometheus only reads *.yml, so renaming is enough, and it can be undone.
   mv -f "$file" "$file.removed"
-  echo "Removed $1 (kept as prometheus/targets/$1.yml.removed). node_exporter still runs on the machine itself."
+  echo "Removed $1 (kept as $file.removed). node_exporter still runs on the machine itself."
 }
 
 list() {

@@ -95,6 +95,36 @@ bash install-node-exporter.sh --uninstall
 
 `node.sh add ... --ssh` cũng nhận `--version`, mặc định là bản mới nhất. Script hỗ trợ Linux có systemd (amd64, arm64, armv7, armv6) và kiểm tra checksum của bản tải về.
 
+## Dùng với Prometheus có sẵn
+
+Dành cho máy đã cài Prometheus bằng systemd và nạp job từ `/etc/prometheus/scrape_configs/*.yml`. Không cần Docker và không chạy `up.sh`. Chạy bằng root, từng lệnh một, trên máy Prometheus.
+
+**Bước 1.** Tải repo (chỉ lần đầu):
+
+```bash
+git clone https://github.com/fixnhanh-linux/Monitor-Node-Exporter.git /opt/monitor-node-exporter
+```
+
+**Bước 2.** Gắn vào Prometheus (chỉ lần đầu):
+
+```bash
+bash /opt/monitor-node-exporter/scripts/attach-prometheus.sh
+```
+
+Script tạo thêm `scrape_configs/node-exporter-managed.yml` và thư mục `files_sd/node-exporter/`, kiểm tra bằng `promtool` rồi mới reload. `prometheus.yml` và các job cũ không bị sửa.
+
+**Bước 3.** Quản lý server, không cần reload Prometheus:
+
+```bash
+bash /opt/monitor-node-exporter/scripts/node.sh add TEN_SERVER IP_SERVER --group TEN_NHOM
+bash /opt/monitor-node-exporter/scripts/node.sh list
+bash /opt/monitor-node-exporter/scripts/node.sh remove TEN_SERVER
+```
+
+Trên server được giám sát, `--allow-from` là IP của máy Prometheus này.
+
+Muốn gỡ: đổi tên `node-exporter-managed.yml` thành đuôi `.off` rồi reload Prometheus.
+
 ## `--allow-from` là gì?
 
 `--allow-from 192.168.1.5` nghĩa là chỉ cho máy có IP `192.168.1.5` truy cập port 9100 của server. Đây là IP của **máy giám sát** (máy chạy Grafana và Prometheus), **không phải** IP của server đang cài.
