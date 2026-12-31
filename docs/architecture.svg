@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 690" role="img" aria-labelledby="t d">
+  <title id="t">Sơ đồ giám sát với IP ví dụ</title>
+  <desc id="d">Máy của bạn 192.168.1.100 mở Grafana trên máy giám sát 192.168.1.5. Prometheus trên máy giám sát lấy số liệu mỗi 15 giây từ Node Exporter port 9100 của web-01 192.168.1.10, web-02 192.168.1.11 và db-01 192.168.1.20.</desc>
+  <style>
+    text { font-family: "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif; }
+    .title { font-size: 28px; font-weight: 600; fill: #16213a; }
+    .h { font-size: 19px; font-weight: 600; fill: #16213a; }
+    .s { font-size: 15px; fill: #56617a; }
+    .m { font-size: 16px; fill: #2b3754; font-family: ui-monospace, Consolas, "SF Mono", Menlo, monospace; }
+    .card { fill: #fff; stroke: #d3dae7; stroke-width: 1.5; }
+    .ico { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    .teal { stroke: #0f9f75; } .orange { stroke: #dd5b1a; } .blue { stroke: #2f6fe0; }
+    .line { fill: none; stroke: #2f6fe0; stroke-width: 2.5; stroke-linejoin: round; }
+  </style>
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0 0L10 5L0 10z" fill="#2f6fe0"/></marker>
+  </defs>
+  <rect width="1200" height="690" rx="20" fill="#f3f6fb"/>
+  <text class="title" x="40" y="60">Giám sát server bằng Node Exporter</text>
+  <text class="s" x="40" y="88">IP chỉ là ví dụ, hãy thay bằng IP thật của bạn</text>
+
+  <g transform="translate(40 220)">
+    <rect class="card" width="220" height="120" rx="14"/>
+    <g class="ico blue"><rect x="20" y="26" width="42" height="29" rx="4"/><path d="M41 55v10M31 66h20"/></g>
+    <text class="h" x="76" y="50">Máy của bạn</text>
+    <text class="m" x="20" y="98">192.168.1.100</text>
+  </g>
+
+  <g transform="translate(40 400)">
+    <rect class="card" width="220" height="120" rx="14"/>
+    <text class="h" x="20" y="32">Port cần mở</text>
+    <text class="m" x="20" y="58">3000</text><text class="s" x="72" y="58">xem Grafana</text>
+    <text class="m" x="20" y="81">9100</text><text class="s" x="72" y="81">lấy số liệu</text>
+    <text class="m" x="20" y="104">22</text><text class="s" x="72" y="104">cài qua SSH</text>
+  </g>
+
+  <rect x="360" y="130" width="380" height="420" rx="18" fill="#e4ecfb" stroke="#9db9ee" stroke-width="1.5"/>
+  <text class="h" x="390" y="168">Máy giám sát</text>
+  <text class="m" x="390" y="194">192.168.1.5</text>
+  <text class="s" x="710" y="168" text-anchor="end">Docker</text>
+
+  <g transform="translate(390 220)">
+    <rect class="card" width="320" height="120" rx="14"/>
+    <g class="ico orange"><path d="M20 26v42h44M30 58v-10M41 58v-22M52 58v-15"/></g>
+    <text class="h" x="80" y="42">Grafana</text>
+    <text class="m" x="80" y="66">port 3000</text>
+    <text class="s" x="20" y="100">Hiển thị dashboard và cảnh báo</text>
+  </g>
+  <g transform="translate(390 400)">
+    <rect class="card" width="320" height="120" rx="14"/>
+    <g class="ico orange"><ellipse cx="41" cy="30" rx="20" ry="7"/><path d="M21 30v32c0 4 9 7 20 7s20-3 20-7V30M21 46c0 4 9 7 20 7s20-3 20-7"/></g>
+    <text class="h" x="80" y="42">Prometheus</text>
+    <text class="m" x="80" y="66">port 9090 (nội bộ)</text>
+    <text class="s" x="20" y="100">Lấy số liệu mỗi 15 giây, lưu 30 ngày</text>
+  </g>
+
+  <g transform="translate(880 130)">
+    <rect class="card" width="280" height="120" rx="14"/>
+    <g class="ico teal"><rect x="20" y="24" width="40" height="18" rx="4"/><rect x="20" y="48" width="40" height="18" rx="4"/><path d="M28 33h.01M28 57h.01M40 33h12M40 57h12"/></g>
+    <text class="h" x="76" y="41">web-01</text>
+    <text class="m" x="76" y="64">192.168.1.10</text>
+    <text class="s" x="260" y="41" text-anchor="end">web</text>
+    <rect x="20" y="82" width="174" height="24" rx="12" fill="#dcf5ec"/>
+    <circle cx="34" cy="94" r="4" fill="#0f9f75"/>
+    <text x="46" y="99" font-size="14" fill="#0b5f47">Node Exporter :9100</text>
+  </g>
+  <g transform="translate(880 280)">
+    <rect class="card" width="280" height="120" rx="14"/>
+    <g class="ico teal"><rect x="20" y="24" width="40" height="18" rx="4"/><rect x="20" y="48" width="40" height="18" rx="4"/><path d="M28 33h.01M28 57h.01M40 33h12M40 57h12"/></g>
+    <text class="h" x="76" y="41">web-02</text>
+    <text class="m" x="76" y="64">192.168.1.11</text>
+    <text class="s" x="260" y="41" text-anchor="end">web</text>
+    <rect x="20" y="82" width="174" height="24" rx="12" fill="#dcf5ec"/>
+    <circle cx="34" cy="94" r="4" fill="#0f9f75"/>
+    <text x="46" y="99" font-size="14" fill="#0b5f47">Node Exporter :9100</text>
+  </g>
+  <g transform="translate(880 430)">
+    <rect class="card" width="280" height="120" rx="14"/>
+    <g class="ico teal"><rect x="20" y="24" width="40" height="18" rx="4"/><rect x="20" y="48" width="40" height="18" rx="4"/><path d="M28 33h.01M28 57h.01M40 33h12M40 57h12"/></g>
+    <text class="h" x="76" y="41">db-01</text>
+    <text class="m" x="76" y="64">192.168.1.20</text>
+    <text class="s" x="260" y="41" text-anchor="end">db</text>
+    <rect x="20" y="82" width="174" height="24" rx="12" fill="#dcf5ec"/>
+    <circle cx="34" cy="94" r="4" fill="#0f9f75"/>
+    <text x="46" y="99" font-size="14" fill="#0b5f47">Node Exporter :9100</text>
+  </g>
+
+  <path class="line" d="M260 280H387" marker-end="url(#a)"/>
+  <text class="m" x="310" y="268" text-anchor="middle">:3000</text>
+  <path class="line" d="M550 340V397" marker-end="url(#a)"/>
+  <text class="s" x="564" y="375">đọc số liệu</text>
+  <path class="line" d="M710 460H800M800 460V202Q800 190 812 190H877" marker-end="url(#a)"/>
+  <path class="line" d="M800 352Q800 340 812 340H877" marker-end="url(#a)"/>
+  <path class="line" d="M800 460V478Q800 490 812 490H877" marker-end="url(#a)"/>
+  <text class="m" x="840" y="178" text-anchor="middle">:9100</text>
+  <text class="m" x="840" y="328" text-anchor="middle">:9100</text>
+  <text class="m" x="840" y="478" text-anchor="middle">:9100</text>
+
+  <rect x="40" y="590" width="1120" height="60" rx="14" fill="#16213a"/>
+  <text class="s" x="64" y="626" style="fill:#a9b8d8">Thêm server</text>
+  <text class="m" x="176" y="626" style="fill:#f2f6ff">./scripts/node.sh add web-01 192.168.1.10 --ssh root --allow-from 192.168.1.5</text>
+</svg>

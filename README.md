@@ -19,6 +19,26 @@ Mở `http://localhost:3000`, đăng nhập bằng tài khoản trong `.env`. M�
 
 Nếu port 3000 hoặc 9090 đã có ứng dụng khác dùng, đổi `GRAFANA_PORT` / `PROMETHEUS_PORT` trong `.env` rồi chạy lại `up.sh`.
 
+## Sơ đồ ví dụ
+
+Các IP dưới đây chỉ là ví dụ, hãy thay bằng IP thật của bạn.
+
+![Sơ đồ: máy giám sát 192.168.1.5 lấy số liệu từ web-01, web-02 và db-01 qua port 9100](docs/architecture.svg)
+
+Thêm 3 server trong sơ đồ, chạy trên máy giám sát:
+
+```bash
+./scripts/node.sh add web-01 192.168.1.10 --group web --ssh root --allow-from 192.168.1.5
+./scripts/node.sh add web-02 192.168.1.11 --group web --ssh root --allow-from 192.168.1.5
+./scripts/node.sh add db-01  192.168.1.20 --group db  --ssh root --allow-from 192.168.1.5
+```
+
+| Từ | Đến | Port cần mở |
+|---|---|---|
+| Máy của bạn | 192.168.1.5 | 3000 (Grafana) |
+| 192.168.1.5 | Từng server | 9100 (Node Exporter) |
+| 192.168.1.5 | Từng server | 22 (SSH, chỉ khi dùng `--ssh`) |
+
 ## Cài Node Exporter thủ công
 
 Nếu không SSH được từ máy giám sát, chép script sang máy cần giám sát rồi chạy:
