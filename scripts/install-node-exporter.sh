@@ -14,7 +14,9 @@ Usage: sudo bash install-node-exporter.sh [options]
   --version X.Y.Z     node_exporter version, or "latest". Without this option the script
                       asks; when there is no terminal to ask on, it installs the latest
   --port N            port to listen on (default 9100)
-  --allow-from IP     open the port in ufw/firewalld for this IP or CIDR only
+  --allow-from IP     IP (or CIDR) of the monitoring machine, the one running Prometheus,
+                      not of this server. Adds a ufw/firewalld rule that lets it reach
+                      the port. Needs an active firewall; existing rules are kept
   --uninstall         remove node_exporter (firewall rules are kept)
 EOF
 }

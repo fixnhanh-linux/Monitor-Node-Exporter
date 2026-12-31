@@ -11,7 +11,7 @@ Cần Docker (kèm plugin compose) trên máy giám sát. Trên Windows, chạy 
 ./scripts/up.sh
 
 # 2. Thêm máy cần giám sát, đồng thời cài Node Exporter lên máy đó qua SSH.
-#    --allow-from là IP của máy giám sát.
+#    --allow-from là IP của máy giám sát (máy đang chạy lệnh này), không phải IP của server.
 ./scripts/node.sh add web-01 192.168.1.10 --ssh root --allow-from 192.168.1.5
 ```
 
@@ -64,6 +64,21 @@ Sau đó, trên máy giám sát:
 ```
 
 Script hỗ trợ Linux có systemd (amd64, arm64, armv7, armv6), có kiểm tra checksum của bản tải về. Chạy lại để nâng cấp hoặc đổi port; thêm `--uninstall` để gỡ.
+
+## `--allow-from` là gì?
+
+`--allow-from 192.168.1.5` nghĩa là chỉ cho máy có IP `192.168.1.5` truy cập port 9100 của server. Đây là IP của **máy giám sát** (máy chạy Grafana và Prometheus), **không phải** IP của server đang cài.
+
+Cần giới hạn vì Node Exporter không có mật khẩu: ai vào được port 9100 cũng xem được thông tin của server.
+
+| Trường hợp | IP cần điền | Lệnh xem IP, chạy trên máy giám sát |
+|---|---|---|
+| Cùng mạng nội bộ | IP nội bộ của máy giám sát | `hostname -I` |
+| Kết nối qua internet | IP public của máy giám sát | `curl ifconfig.me` |
+
+- Chỉ có tác dụng khi server đang bật ufw hoặc firewalld. Script không tự bật firewall; nếu không có, hãy giới hạn port 9100 ở firewall của nhà cung cấp.
+- Script chỉ thêm luật cho phép, không xoá luật cũ. Nếu trước đó port 9100 đã mở cho tất cả, bạn cần tự xoá luật đó.
+- Bỏ tuỳ chọn này thì Node Exporter vẫn được cài, nhưng script không đụng tới firewall.
 
 ## Quản lý máy
 

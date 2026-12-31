@@ -13,7 +13,8 @@ Usage:
 
   --ssh         also install node_exporter on the machine over SSH (needs root or sudo there)
   --version     with --ssh: node_exporter version to install, for example 1.13.1 (default latest)
-  --allow-from  with --ssh: open the port in the machine's firewall for this IP only
+  --allow-from  with --ssh: IP of this monitoring machine, not of the server being added.
+                Adds a rule to the server's active ufw/firewalld that lets it reach the port
 
 Examples:
   node.sh add web-01 192.168.1.10
