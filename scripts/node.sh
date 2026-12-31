@@ -9,6 +9,7 @@ if [[ -f $root/.targets-dir ]]; then targets=$(< "$root/.targets-dir"); fi
 usage() {
   cat <<'EOF'
 Usage:
+  node.sh add                 asks for the name, address, port and group
   node.sh add <name> <ip|host> [--port 9100] [--group default] [--ssh user[@host]] [--ssh-port 22] [--version latest] [--allow-from ip]
   node.sh remove <name>
   node.sh list
@@ -26,7 +27,18 @@ EOF
 die() { echo "Error: $*" >&2; exit 1; }
 check_name() { [[ $1 =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || die "name '$1' may only contain letters, digits, dot, dash and underscore"; }
 
+ask_and_add() {
+  local name host port group
+  read -rp "Name (your choice, no spaces, e.g. web-01): " name
+  check_name "$name"
+  read -rp "IP or host name: " host
+  read -rp "Port (Enter = 9100): " port
+  read -rp "Group (Enter = default): " group
+  add "$name" "$host" --port "${port:-9100}" --group "${group:-default}"
+}
+
 add() {
+  if [[ $# -eq 0 && -t 0 ]]; then ask_and_add; return; fi
   [[ $# -ge 2 ]] || { usage >&2; exit 1; }
   local name=$1 host=$2 port=9100 group=default ssh_to="" ssh_port=22 version="" allow=""
   shift 2

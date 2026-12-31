@@ -113,7 +113,13 @@ bash /opt/monitor-node-exporter/scripts/attach-prometheus.sh
 
 Script tạo thêm `scrape_configs/node-exporter-managed.yml` và thư mục `files_sd/node-exporter/`, kiểm tra bằng `promtool` rồi mới reload. `prometheus.yml` và các job cũ không bị sửa.
 
-**Bước 3.** Quản lý server, không cần reload Prometheus:
+**Bước 3.** Thêm server. Script sẽ hỏi tên (tự đặt, không dấu cách), IP, port và nhóm:
+
+```bash
+bash /opt/monitor-node-exporter/scripts/node.sh add
+```
+
+Không cần reload Prometheus. Các lệnh khác, gồm cách thêm trong một dòng:
 
 ```bash
 bash /opt/monitor-node-exporter/scripts/node.sh add TEN_SERVER IP_SERVER --group TEN_NHOM
