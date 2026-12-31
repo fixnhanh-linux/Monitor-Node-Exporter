@@ -2,9 +2,21 @@
 # Add, remove and list the machines Prometheus watches.
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
-targets=$root/prometheus/targets
-# Written by attach-prometheus.sh when an existing Prometheus is used instead of Docker.
-if [[ -f $root/.targets-dir ]]; then targets=$(< "$root/.targets-dir"); fi
+# shellcheck source=scripts/prometheus-lib.sh
+source "$root/scripts/prometheus-lib.sh"
+
+# With Docker, every node is a file in prometheus/targets and is picked up by itself.
+# attach-prometheus.sh writes .prometheus-dir when an existing Prometheus is used instead:
+# then every node is a job of its own, checked and loaded on each change.
+prom_dir="" targets=$root/prometheus/targets prefix=""
+if [[ -f $root/.prometheus-dir ]]; then
+  prom_dir=$(< "$root/.prometheus-dir")
+  targets=$prom_dir/scrape_configs
+  prefix=Node-Exporter-
+elif [[ -f $root/.targets-dir ]]; then
+  echo "This version gives every node its own job. Run this once to switch: bash $root/scripts/attach-prometheus.sh" >&2
+  exit 1
+fi
 
 usage() {
   cat <<'EOF'
@@ -80,13 +92,27 @@ add() {
 
   mkdir -p "$targets"
   [[ -w $targets ]] || die "cannot write to $targets, run this with sudo"
-  cat > "$targets/$name.yml" <<EOF
+  local file=$targets/$prefix$name.yml
+  if [[ -n $prom_dir ]]; then
+    local existed=""
+    if [[ -f $file ]]; then existed=1; cp -p "$file" "$file.previous"; fi
+    write_job "$file" "$name" "$host:$port" "$group"
+    if ! check_config "$prom_dir"; then
+      mv "$file" "$file.failed"
+      [[ -z $existed ]] || mv "$file.previous" "$file"
+      die "the config check failed (above). The change was undone and Prometheus was not reloaded"
+    fi
+    reload_prometheus || die "prometheus stopped after the reload, see: journalctl -u prometheus -n 50"
+    echo "Added $name ($host:$port, group $group) as job Node-Exporter-$name and reloaded Prometheus."
+  else
+    cat > "$file" <<EOF
 - targets: ["$host:$port"]
   labels:
     node: "$name"
     group: "$group"
 EOF
-  echo "Added $name ($host:$port, group $group). Prometheus picks it up within about 30 seconds."
+    echo "Added $name ($host:$port, group $group). Prometheus picks it up within about 30 seconds."
+  fi
 
   if ! curl -fsS -m 5 -o /dev/null "http://$host:$port/metrics" 2>/dev/null; then
     echo "Warning: http://$host:$port/metrics does not answer from here. Check that node_exporter runs and the firewall allows this machine." >&2
@@ -96,20 +122,27 @@ EOF
 remove() {
   [[ $# -eq 1 ]] || { usage >&2; exit 1; }
   check_name "$1"
-  local file=$targets/$1.yml
+  local file=$targets/$prefix$1.yml
   [[ -f $file ]] || die "no node named '$1'"
   # Prometheus only reads *.yml, so renaming is enough, and it can be undone.
   mv -f "$file" "$file.removed"
+  if [[ -n $prom_dir ]]; then
+    if ! check_config "$prom_dir"; then
+      mv "$file.removed" "$file"
+      die "the config check failed (above). The change was undone and Prometheus was not reloaded"
+    fi
+    reload_prometheus || die "prometheus stopped after the reload, see: journalctl -u prometheus -n 50"
+  fi
   echo "Removed $1 (kept as $file.removed). node_exporter still runs on the machine itself."
 }
 
 list() {
   local file found=0
-  for file in "$targets"/*.yml; do
+  for file in "$targets/$prefix"*.yml; do
     [[ -f $file ]] || continue
     (( found )) || printf '%-24s %-28s %s\n' NAME ADDRESS GROUP
     found=1
-    printf '%-24s %-28s %s\n' "$(basename "$file" .yml)" \
+    printf '%-24s %-28s %s\n' "$(n=$(basename "$file" .yml); echo "${n#"$prefix"}")" \
       "$(sed -n 's/.*targets: \["\(.*\)"\].*/\1/p' "$file")" \
       "$(sed -n 's/.*group: "\(.*\)".*/\1/p' "$file")"
   done

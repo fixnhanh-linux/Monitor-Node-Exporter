@@ -111,7 +111,7 @@ git clone https://github.com/fixnhanh-linux/Monitor-Node-Exporter.git /opt/monit
 bash /opt/monitor-node-exporter/scripts/attach-prometheus.sh
 ```
 
-Script tạo thêm `scrape_configs/node-exporter-managed.yml` và thư mục `files_sd/node-exporter/`, kiểm tra bằng `promtool` rồi mới reload. `prometheus.yml` và các job cũ không bị sửa.
+Bước này chỉ kiểm tra và ghi nhớ thư mục cấu hình. `prometheus.yml` và các job cũ không bị sửa.
 
 **Bước 3.** Thêm server. Script sẽ hỏi tên (tự đặt, không dấu cách), IP, port và nhóm:
 
@@ -119,7 +119,9 @@ Script tạo thêm `scrape_configs/node-exporter-managed.yml` và thư mục `fi
 bash /opt/monitor-node-exporter/scripts/node.sh add
 ```
 
-Không cần reload Prometheus. Các lệnh khác, gồm cách thêm trong một dòng:
+Mỗi server thành một job riêng tên `Node-Exporter-<tên>`, nằm trong `scrape_configs/Node-Exporter-<tên>.yml`. Mỗi lần thêm hoặc bớt, script kiểm tra bằng `promtool` rồi tự reload Prometheus. Nếu cấu hình có lỗi, script hoàn tác và không reload.
+
+Các lệnh khác, gồm cách thêm trong một dòng:
 
 ```bash
 bash /opt/monitor-node-exporter/scripts/node.sh add TEN_SERVER IP_SERVER --group TEN_NHOM
@@ -129,7 +131,15 @@ bash /opt/monitor-node-exporter/scripts/node.sh remove TEN_SERVER
 
 Trên server được giám sát, `--allow-from` là IP của máy Prometheus này.
 
-Muốn gỡ: đổi tên `node-exporter-managed.yml` thành đuôi `.off` rồi reload Prometheus.
+**Nâng cấp từ bản dùng chung job `node-exporter-managed`:** chạy hai lệnh sau một lần, các server đã thêm sẽ tự chuyển sang job riêng.
+
+```bash
+git -C /opt/monitor-node-exporter pull
+```
+
+```bash
+bash /opt/monitor-node-exporter/scripts/attach-prometheus.sh
+```
 
 ## `--allow-from` là gì?
 
